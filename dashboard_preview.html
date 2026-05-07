@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Smart Thermal Control Dashboard — Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ═══════════════════════════════════════════════
+       THEMES — mirrored from device ThemeColors
+       Forest 0: accent #089048  Ember 1: accent #C0602A  Ocean 2: #1878A8
+    ═══════════════════════════════════════════════ */
+    :root {
+      --accent:      #18A858;
+      --accent-dim:  rgba(24,168,88,0.12);
+      --accent-mid:  rgba(24,168,88,0.35);
+      --accent-glow: rgba(24,168,88,0.08);
+      --secondary:   #4CC878;
+      --bg:          #070D09;
+      --bg2:         #0D1710;
+      --bg3:         #111E14;
+      --border:      rgba(24,168,88,0.16);
+      --border2:     rgba(255,255,255,0.05);
+      --text:        #C8DDD0;
+      --text-dim:    #4A7858;
+      --text-muted:  #28402E;
+      --ready:       #4CC878;
+      --warn:        #C8881A;
+      --err:         #CC4444;
+      --chart1:      #18A858;
+      --chart2:      rgba(24,168,88,0.5);
+    }
+    body.ember {
+      --accent:      #C0602A;
+      --accent-dim:  rgba(192,96,42,0.12);
+      --accent-mid:  rgba(192,96,42,0.35);
+      --accent-glow: rgba(192,96,42,0.08);
+      --secondary:   #E8884A;
+      --bg:          #0E0806;
+      --bg2:         #181008;
+      --bg3:         #20160A;
+      --border:      rgba(192,96,42,0.16);
+      --text:        #DDD0C0;
+      --text-dim:    #7A4A28;
+      --text-muted:  #402818;
+      --ready:       #E8A050;
+      --warn:        #D4CC18;
+      --err:         #CC4444;
+      --chart1:      #C0602A;
+      --chart2:      rgba(192,96,42,0.5);
+    }
+    body.ocean {
+      --accent:      #1878A8;
+      --accent-dim:  rgba(24,120,168,0.12);
+      --accent-mid:  rgba(24,120,168,0.35);
+      --accent-glow: rgba(24,120,168,0.08);
+      --secondary:   #40A8D0;
+      --bg:          #06090E;
+      --bg2:         #0A1018;
+      --bg3:         #101820;
+      --border:      rgba(24,120,168,0.16);
+      --text:        #C0CDD8;
+      --text-dim:    #305878;
+      --text-muted:  #182838;
+      --ready:       #40A8D0;
+      --warn:        #70A8C8;
+      --err:         #CC4444;
+      --chart1:      #1878A8;
+      --chart2:      rgba(24,120,168,0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 20px 28px;
+      transition: background 0.35s, color 0.35s;
+    }
+
+    /* subtle radial center glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 30%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 800px; height: 600px;
+      background: radial-gradient(ellipse, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.35s;
+    }
+
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── HEADER ─── */
+    .hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hdr-title {
+      font-size: 1.25em;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      line-height: 1;
+      color: var(--text);
+    }
+    .hdr-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65em;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .wifi-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .wifi-svg { color: var(--accent); }
+    .wifi-rssi {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75em;
+      font-weight: 600;
+      color: #3DC45A; /* green as requested */
+      letter-spacing: 0.04em;
+    }
+    .mode-pill {
+      padding: 4px 14px;
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7em;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+      text-transform: uppercase;
+      transition: all 0.25s;
+    }
+
+    /* ─── THEME STRIP ─── */
+    .theme-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .ts-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62em;
+      color: var(--text-muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .ts-btn {
+      padding: 3px 12px;
+      border-radius: 3px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.75em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid;
+      background: transparent;
+      transition: all 0.2s;
+    }
+    .ts-btn.forest { border-color: #18A858; color: #18A858; }
+    .ts-btn.forest.on, .ts-btn.forest:hover { background: rgba(24,168,88,0.18); }
+    .ts-btn.ember  { border-color: #C0602A; color: #C0602A; }
+    .ts-btn.ember.on, .ts-btn.ember:hover   { background: rgba(192,96,42,0.18); }
+    .ts-btn.ocean  { border-color: #1878A8; color: #1878A8; }
+    .ts-btn.ocean.on, .ts-btn.ocean:hover   { background: rgba(24,120,168,0.18); }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.35s, border-color 0.35s;
+    }
+    /* hairline top accent */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 10%; right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.6;
+    }
+
+    .clabel {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62em;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ─── TOP GRID ─── */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) { .top-grid { grid-template-columns: 1fr; } }
+
+    /* ─── GAUGE ─── */
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .gauge-svg-wrap { flex-shrink: 0; }
+
+    /* SVG text */
+    .g-temp {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      fill: var(--text);
+      transition: fill 0.3s;
+    }
+    .g-unit {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      fill: var(--text-dim);
+    }
+    .g-track { fill: none; stroke: var(--text-muted); stroke-width: 5; transition: stroke 0.35s; }
+    .g-fill  {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.55s ease, stroke-dasharray 0.55s ease, stroke 0.35s;
+    }
+    .g-fill.hot   { stroke: var(--warn); }
+    .g-fill.ready { stroke: var(--ready); }
+
+    /* tick marks */
+    .g-tick { stroke: var(--text-muted); stroke-width: 1; transition: stroke 0.35s; }
+    .g-tick-accent { stroke: var(--accent); stroke-width: 1.5; transition: stroke 0.35s; }
+
+    .hstats { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+
+    .srow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border2);
+    }
+    .slabel {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .sval {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78em;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .sval.ok   { color: var(--ready); }
+    .sval.warn { color: var(--warn); }
+    .sval.err  { color: var(--err); }
+
+    .pwrtrack {
+      width: 100%;
+      height: 3px;
+      background: var(--text-muted);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .pwrfill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--secondary));
+      border-radius: 2px;
+      transition: width 0.45s ease;
+    }
+
+    .sbadge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6em;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .sbadge::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+    }
+    .sbadge.heat  { background: rgba(200,136,26,0.1);  color: var(--warn);  border: 1px solid rgba(200,136,26,0.3); }
+    .sbadge.heat::before { background: var(--warn); animation: blink 1.2s infinite; }
+    .sbadge.ready { background: rgba(76,200,120,0.1);  color: var(--ready); border: 1px solid rgba(76,200,120,0.3); }
+    .sbadge.ready::before { background: var(--ready); animation: blink 2s infinite; }
+    .sbadge.idle  { background: rgba(255,255,255,0.03); color: var(--text-dim); border: 1px solid var(--border2); }
+    .sbadge.idle::before  { background: var(--text-dim); }
+
+    /* ─── IR CARD ─── */
+    .ir-big {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 3.0em;
+      font-weight: 600;
+      color: var(--secondary);
+      line-height: 1;
+      transition: color 0.35s;
+    }
+    .ir-sublabel {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6em;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+    .ir-amb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+    }
+    .ir-amb-ico { color: var(--text-dim); flex-shrink: 0; }
+    .ir-amb-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05em;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .ir-amb-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    /* ─── REMOTE CONTROL ─── */
+    .remote { margin-bottom: 14px; }
+    .mode-btns {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .mbtn {
+      padding: 9px 22px;
+      border-radius: 4px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 0.95em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid var(--text-muted);
+      color: var(--text-dim);
+      background: transparent;
+      transition: all 0.2s;
+    }
+    .mbtn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-dim);
+    }
+    .mbtn.on {
+      border-color: var(--accent);
+      color: var(--bg);
+      background: var(--accent);
+    }
+
+    .subpanel {
+      display: none;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .subpanel.vis { display: block; }
+
+    /* preset buttons */
+    .pgrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) { .pgrid { grid-template-columns: repeat(2, 1fr); } }
+    .pbtn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--text-muted);
+      background: transparent;
+      color: var(--text-dim);
+      transition: all 0.2s;
+      font-family: 'Rajdhani', sans-serif;
+    }
+    .pbtn:hover, .pbtn.on {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--text);
+    }
+    .pbtn-name {
+      font-size: 0.62em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: inherit;
+    }
+    .pbtn-temp {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.0em;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* auto controls */
+    .autoctrl {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    .cycle-grp { display: flex; align-items: center; gap: 6px; }
+    .micro-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-right: 2px;
+    }
+    .cbtn {
+      width: 34px; height: 34px;
+      border-radius: 3px;
+      border: 1px solid var(--text-muted);
+      background: transparent;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.88em;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cbtn:hover, .cbtn.on {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--text);
+    }
+
+    .maxgrp { display: flex; align-items: center; gap: 8px; }
+    .ninput {
+      width: 76px;
+      padding: 6px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82em;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .ninput:focus { border-color: var(--accent); }
+
+    /* setpoint row */
+    .sprow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .accent-btn {
+      padding: 7px 18px;
+      border-radius: 3px;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 0.9em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+    .accent-btn:hover { filter: brightness(1.15); }
+
+    .cstatus {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68em;
+      color: var(--ready);
+      min-width: 54px;
+    }
+
+    /* ─── CHART ─── */
+    .chart-card { margin-bottom: 14px; }
+    #chart-wrap { height: 190px; margin-top: 10px; }
+
+    /* ─── FAULT LOG ─── */
+    .fault-card { margin-bottom: 14px; }
+    .fault-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .fault-toggle {
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .fa {
+      font-size: 0.65em;
+      color: var(--text-dim);
+      transition: transform 0.2s;
+      display: inline-block;
+    }
+    .fa.open { transform: rotate(90deg); }
+    .fault-body { margin-top: 12px; }
+    .fault-body.hide { display: none; }
+    .fault-empty {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7em;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 14px;
+    }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66em;
+      color: var(--text-dim);
+    }
+    .footer a { color: var(--accent); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* ─── BEEP FLASH ─── */
+    @keyframes beep { 0%{opacity:1} 30%{opacity:.5;background:var(--accent-dim)} 100%{opacity:1} }
+    .beep-flash { animation: beep 0.28s ease-out; }
+
+    /* ─── WARNINGS ─── */
+    .warn-bar {
+      background: rgba(204,68,68,0.07);
+      border: 1px solid rgba(204,68,68,0.28);
+      border-radius: 5px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7em;
+      color: var(--err);
+      display: none;
+    }
+    .warn-bar.vis { display: block; }
+  </style>
+</head>
+<body id="body">
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div>
+      <div class="hdr-title">Smart Thermal Control Dashboard</div>
+      <div class="hdr-sub">
+        <span class="dot"></span>
+        Updated: <span id="lastUpdate">12:34:56</span>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <!-- WiFi icon + green RSSI -->
+      <div class="wifi-wrap">
+        <svg class="wifi-svg" width="20" height="16" viewBox="0 0 24 18" fill="none">
+          <circle cx="12" cy="15.5" r="1.8" fill="currentColor"/>
+          <path d="M7.8 11.5 C9.0 10.0 10.4 9.2 12 9.2 C13.6 9.2 15.0 10.0 16.2 11.5"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>
+          <path d="M4.2 8.0 C6.4 5.6 9.0 4.2 12 4.2 C15.0 4.2 17.6 5.6 19.8 8.0"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.4"/>
+          <path d="M1.0 4.5 C4.0 1.2 7.8 -0.5 12 -0.5 C16.2 -0.5 20.0 1.2 23.0 4.5"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.2"/>
+        </svg>
+        <span class="wifi-rssi" id="wifiRssi">−62 dBm</span>
+      </div>
+      <div class="mode-pill" id="modePill">MANUAL</div>
+    </div>
+  </header>
+
+  <!-- THEME SWITCHER (device pushes theme; this strip is for demo) -->
+  <div class="theme-strip">
+    <span class="ts-label">Device theme:</span>
+    <button class="ts-btn forest on" onclick="setTheme('forest',this)">Forest</button>
+    <button class="ts-btn ember"     onclick="setTheme('ember',this)">Ember</button>
+    <button class="ts-btn ocean"     onclick="setTheme('ocean',this)">Ocean</button>
+  </div>
+
+  <!-- WARNINGS (hidden by default) -->
+  <div class="warn-bar" id="warnBar">⚠ Approaching max temperature limit</div>
+
+  <!-- TOP GRID: Heater + IR -->
+  <div class="top-grid">
+
+    <!-- HEATER CARD -->
+    <div class="card">
+      <div class="clabel">
+        <span>Heater · Thermocouple</span>
+        <span class="sbadge heat" id="hBadge">Heating</span>
+      </div>
+
+      <div class="gauge-row">
+        <!-- Arc gauge: r=46, c=289.0, arc(240°)=192.6, gap=96.4, rotate(150°) -->
+        <svg class="gauge-svg-wrap" width="112" height="112" viewBox="0 0 112 112">
+          <!-- track -->
+          <circle class="g-track" cx="56" cy="56" r="46"
+            stroke-dasharray="192.6 96.4"
+            transform="rotate(150 56 56)"/>
+          <!-- fill — initial 47% = 90.5 of 192.6 -->
+          <circle class="g-fill" id="gFill" cx="56" cy="56" r="46"
+            stroke-dasharray="90.5 198.5"
+            transform="rotate(150 56 56)"/>
+          <!-- setpoint marker tick at 46% (~88.6 along arc → angle 150 + 88.6/289 * 360 = 260°) -->
+          <line id="spTick" x1="56" y1="10" x2="56" y2="18"
+            class="g-tick-accent"
+            transform="rotate(260 56 56)"/>
+          <!-- center text -->
+          <text x="56" y="52" text-anchor="middle" class="g-temp" id="gTemp">422.5</text>
+          <text x="56" y="64" text-anchor="middle" class="g-unit">°F</text>
+        </svg>
+
+        <div class="hstats">
+          <div class="srow">
+            <span class="slabel">Target</span>
+            <span class="sval ok" id="tgt">450.0 °F</span>
+          </div>
+          <div class="srow">
+            <span class="slabel">Max Lock</span>
+            <span class="sval warn" id="maxLock">650.0 °F</span>
+          </div>
+          <div class="srow">
+            <span class="slabel">Power</span>
+            <span class="sval" id="pwrPct">42%</span>
+          </div>
+          <div class="pwrtrack">
+            <div class="pwrfill" id="pwrBar" style="width:42%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IR SENSOR CARD -->
+    <div class="card">
+      <div class="clabel">IR Sensor · MLX90614</div>
+      <div class="ir-big" id="irObj">418.3°</div>
+      <div class="ir-sublabel">Object Temperature</div>
+      <div class="ir-amb">
+        <!-- thermometer icon -->
+        <svg class="ir-amb-ico" width="14" height="22" viewBox="0 0 14 24" fill="none">
+          <path d="M7 14V4a2 2 0 0 0-4 0v10a4 4 0 1 0 4 0z"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="5" cy="18" r="2.5" fill="currentColor" opacity="0.4"/>
+        </svg>
+        <div>
+          <div class="ir-amb-val" id="irAmb">82.4 °F</div>
+          <div class="ir-amb-lbl">IR Ambient</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMOTE CONTROL -->
+  <div class="card remote" id="remoteCard">
+    <div class="clabel">Remote Control</div>
+
+    <div class="mode-btns">
+      <button class="mbtn on"  id="bManual" onclick="pickMode('manual')">Manual</button>
+      <button class="mbtn"     id="bPreset" onclick="pickMode('preset')">Preset</button>
+      <button class="mbtn"     id="bAuto"   onclick="pickMode('auto')">IR&nbsp;AUTO</button>
+    </div>
+
+    <!-- Preset sub-panel -->
+    <div class="subpanel" id="presetPanel">
+      <div class="pgrid">
+        <button class="pbtn" onclick="pickPreset(0,this)">
+          <span class="pbtn-name">Preset 1</span>
+          <span class="pbtn-temp">200°F</span>
+        </button>
+        <button class="pbtn on" onclick="pickPreset(1,this)">
+          <span class="pbtn-name">Preset 2</span>
+          <span class="pbtn-temp">300°F</span>
+        </button>
+        <button class="pbtn" onclick="pickPreset(2,this)">
+          <span class="pbtn-name">Preset 3</span>
+          <span class="pbtn-temp">375°F</span>
+        </button>
+        <button class="pbtn" onclick="pickPreset(3,this)">
+          <span class="pbtn-name">Preset 4</span>
+          <span class="pbtn-temp">450°F</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- IR AUTO sub-panel -->
+    <div class="subpanel" id="autoPanel">
+      <div class="autoctrl">
+        <div class="cycle-grp">
+          <span class="micro-lbl">Cycles</span>
+          <button class="cbtn on" id="c1" onclick="pickCycle(1)">1</button>
+          <button class="cbtn"    id="c2" onclick="pickCycle(2)">2</button>
+          <button class="cbtn"    id="c3" onclick="pickCycle(3)">3</button>
+        </div>
+        <div class="maxgrp">
+          <span class="micro-lbl">Max Temp</span>
+          <input type="number" class="ninput" id="autoMax" value="500" step="5" placeholder="°F">
+          <button class="accent-btn" onclick="doSend()">Set</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Setpoint row (always visible) -->
+    <div class="sprow">
+      <span class="micro-lbl">Setpoint</span>
+      <input type="number" class="ninput" id="spIn" value="450" step="0.5" placeholder="°F">
+      <button class="accent-btn" onclick="doSend()">Set</button>
+      <span class="cstatus" id="cst"></span>
+    </div>
+  </div>
+
+  <!-- TEMPERATURE CHART -->
+  <div class="card chart-card">
+    <div class="clabel">Temperature History · Last 60 s</div>
+    <div id="chart-wrap"><canvas id="tempChart"></canvas></div>
+  </div>
+
+  <!-- FAULT LOG -->
+  <div class="card fault-card">
+    <div class="clabel fault-hdr">
+      <span class="fault-toggle" onclick="toggleFault()">
+        <span class="fa" id="fa">▶</span>
+        Fault History
+      </span>
+      <button class="accent-btn" style="padding:3px 12px;font-size:0.75em"
+              onclick="clearFault()">Clear</button>
+    </div>
+    <div class="fault-body hide" id="faultBody">
+      <div class="fault-empty">No faults recorded since boot</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>IP: <span id="ipEl">192.168.1.42</span></span>
+    <a href="/update">OTA Update</a>
+    <span>Vapewood V1.0.60Beta</span>
+  </div>
+
+</div><!-- /wrap -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════
+   GAUGE MATH
+   r=46, c=289.03, arc=192.6 (240°), rot=150°
+   fill_len = pct * 192.6
+   fill_gap = 289.03 - fill_len
+═══════════════════════════════════════════ */
+var C = 289.03, ARC = 192.6;
+
+function setGauge(pct, cls) {
+  pct = Math.max(0, Math.min(1, pct));
+  var flen = pct * ARC;
+  var fgap = C - flen;
+  var el = document.getElementById('gFill');
+  el.setAttribute('stroke-dasharray', flen.toFixed(1) + ' ' + fgap.toFixed(1));
+  el.className.baseVal = 'g-fill' + (cls ? ' ' + cls : '');
+}
+
+function setSpTick(spPct) {
+  spPct = Math.max(0, Math.min(1, spPct));
+  // arc starts at 150°, spans 240° clockwise
+  var angle = 150 + spPct * 240;
+  document.getElementById('spTick').setAttribute('transform', 'rotate(' + angle + ' 56 56)');
+}
+
+/* ═══════════════════════════════════════════
+   THEME
+═══════════════════════════════════════════ */
+var curTheme = 'forest';
+function setTheme(name, btn) {
+  curTheme = name;
+  document.getElementById('body').className = name === 'forest' ? '' : name;
+  document.querySelectorAll('.ts-btn').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  updateChartTheme();
+}
+
+/* ═══════════════════════════════════════════
+   MODE SELECT
+═══════════════════════════════════════════ */
+var curMode = 'manual';
+function pickMode(m) {
+  curMode = m;
+  ['manual','preset','auto'].forEach(function(x){
+    var id = {manual:'bManual',preset:'bPreset',auto:'bAuto'}[x];
+    document.getElementById(id).classList.toggle('on', x === m);
+  });
+  document.getElementById('presetPanel').classList.toggle('vis', m === 'preset');
+  document.getElementById('autoPanel').classList.toggle('vis', m === 'auto');
+  document.getElementById('modePill').textContent =
+    m === 'auto' ? 'IR AUTO' : m.toUpperCase();
+  // beep visual
+  var rc = document.getElementById('remoteCard');
+  rc.classList.remove('beep-flash');
+  void rc.offsetWidth;
+  rc.classList.add('beep-flash');
+}
+
+function pickPreset(idx, btn) {
+  document.querySelectorAll('.pbtn').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+}
+function pickCycle(n) {
+  [1,2,3].forEach(function(i){
+    document.getElementById('c'+i).classList.toggle('on', i === n);
+  });
+}
+
+function doSend() {
+  var el = document.getElementById('cst');
+  el.textContent = '✓ Sent';
+  setTimeout(function(){ el.textContent = ''; }, 2000);
+}
+function toggleFault() {
+  var b = document.getElementById('faultBody');
+  var a = document.getElementById('fa');
+  b.classList.toggle('hide');
+  a.classList.toggle('open');
+}
+function clearFault() {
+  document.getElementById('faultBody').innerHTML =
+    '<div class="fault-empty">No faults recorded since boot</div>';
+}
+
+/* ═══════════════════════════════════════════
+   CHART
+═══════════════════════════════════════════ */
+var themeChartColors = {
+  forest: { c1: '#18A858', c2: 'rgba(24,168,88,0.55)' },
+  ember:  { c1: '#C0602A', c2: 'rgba(192,96,42,0.55)' },
+  ocean:  { c1: '#1878A8', c2: 'rgba(24,120,168,0.55)' }
+};
+
+var now = Date.now();
+var labels = [], tcD = [], irD = [];
+for (var i = 59; i >= 0; i--) {
+  var d = new Date(now - i * 1000);
+  labels.push(d.toLocaleTimeString('en-US', {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+  tcD.push(+(380 + i * 0.7 + (Math.random() - 0.5) * 2.5).toFixed(1));
+  irD.push(+(378 + i * 0.68 + (Math.random() - 0.5) * 2.0).toFixed(1));
+}
+
+var ctx = document.getElementById('tempChart').getContext('2d');
+var tempChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [
+      { label: 'TC', data: tcD,
+        borderColor: '#18A858', backgroundColor: 'rgba(24,168,88,0.06)',
+        borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: true },
+      { label: 'IR Object', data: irD,
+        borderColor: 'rgba(24,168,88,0.5)', backgroundColor: 'transparent',
+        borderWidth: 1.5, pointRadius: 0, tension: 0.3, borderDash: [4,3] }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    animation: { duration: 0 },
+    scales: {
+      y: { beginAtZero: false,
+           grid: { color: 'rgba(255,255,255,0.04)' },
+           ticks: { color: '#4A7858', font: { family: "'JetBrains Mono'", size: 10 } },
+           border: { color: 'rgba(255,255,255,0.06)' } },
+      x: { grid: { color: 'rgba(255,255,255,0.025)' },
+           ticks: { color: '#4A7858', maxTicksLimit: 8, font: { family: "'JetBrains Mono'", size: 10 } },
+           border: { color: 'rgba(255,255,255,0.06)' } }
+    },
+    plugins: { legend: { labels: { color: '#4A7858', font: { family: "'JetBrains Mono'", size: 10 }, boxWidth: 14 } } }
+  }
+});
+
+function updateChartTheme() {
+  var c = themeChartColors[curTheme];
+  tempChart.data.datasets[0].borderColor = c.c1;
+  tempChart.data.datasets[0].backgroundColor = c.c1.replace(')', ',0.06)').replace('rgb', 'rgba');
+  tempChart.data.datasets[1].borderColor = c.c2;
+  // update tick colors
+  var dim = curTheme === 'forest' ? '#4A7858' : curTheme === 'ember' ? '#7A4A28' : '#305878';
+  tempChart.options.scales.y.ticks.color = dim;
+  tempChart.options.scales.x.ticks.color = dim;
+  tempChart.options.plugins.legend.labels.color = dim;
+  tempChart.update();
+}
+
+/* ═══════════════════════════════════════════
+   LIVE DUMMY SIMULATION
+═══════════════════════════════════════════ */
+var simTemp  = 422.5;
+var simIrObj = 418.3;
+var simTarget = 450.0;
+var simMax   = 650.0;
+
+// initial gauge render
+setGauge(simTemp / simMax, 'hot');
+setSpTick(simTarget / simMax);
+
+function tick() {
+  var drift = (simTarget - simTemp) * 0.018 + (Math.random() - 0.5) * 1.2;
+  simTemp = +(simTemp + drift).toFixed(1);
+  simIrObj = +(simTemp - 4 + (Math.random() - 0.5) * 1.5).toFixed(1);
+
+  var pct = simTemp / simMax;
+  var cls = simTemp >= simTarget - 2 ? 'ready' : 'hot';
+  setGauge(pct, cls);
+
+  document.getElementById('gTemp').textContent = simTemp.toFixed(1);
+
+  var pwr = Math.max(0, Math.min(100, Math.round((simTarget - simTemp) * 1.8)));
+  document.getElementById('pwrPct').textContent = pwr + '%';
+  document.getElementById('pwrBar').style.width = pwr + '%';
+
+  var ready = Math.abs(simTemp - simTarget) < 3;
+  document.getElementById('hBadge').className = 'sbadge ' + (ready ? 'ready' : 'heat');
+  document.getElementById('hBadge').textContent = ready ? 'READY' : 'Heating';
+
+  document.getElementById('irObj').textContent = simIrObj.toFixed(1) + '°';
+
+  // chart
+  var t = new Date().toLocaleTimeString('en-US', {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  tempChart.data.labels.push(t);
+  tempChart.data.datasets[0].data.push(simTemp);
+  tempChart.data.datasets[1].data.push(simIrObj);
+  if (tempChart.data.labels.length > 60) {
+    tempChart.data.labels.shift();
+    tempChart.data.datasets.forEach(function(ds){ ds.data.shift(); });
+  }
+  tempChart.update('none');
+
+  document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+}
+
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
